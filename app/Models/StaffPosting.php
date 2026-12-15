@@ -22,6 +22,12 @@ class StaffPosting extends Model
         'status',
     ];
 
+    protected static function booted()
+    {
+        static::saved(fn() => \App\Models\MedicalRequest::clearJurisdictionCache());
+        static::deleted(fn() => \App\Models\MedicalRequest::clearJurisdictionCache());
+    }
+
     // -------------------------
     // RELATIONSHIPS
     // -------------------------

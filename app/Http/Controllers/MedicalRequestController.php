@@ -176,47 +176,8 @@ class MedicalRequestController extends Controller
             $medicalCenterId = $request->medical_center_id;
         }
 
-        // Prevent concurrent/double submissions for the same citizen at the same center
-        $lock = Cache::lock("medical_request_create_{$citizenId}_{$medicalCenterId}", 10);
-
-        $medicalRequest = $lock->block(5, function () use ($citizenId, $medicalCenterId, $user) {
-            $recentDuplicate = MedicalRequest::where('citizen_id', $citizenId)
-                ->where('medical_center_id', $medicalCenterId)
-                ->where('status', 'pending')
-                ->where('payment_status', 'unpaid')
-                ->whereBetween('created_at', [now()->startOfDay(), now()->endOfDay()])
-                ->latest()
-                ->first();
-
-            if ($recentDuplicate) {
-                return ['duplicate' => true, 'record' => $recentDuplicate];
-            }
-
-            // Get City ID from Medical Center
-            $center = MedicalCenter::find($medicalCenterId);
-            $cityId = $center?->circle?->city_id;
-
-            // Generate PSID via BankService
-            $medicalFee = config('fees.medical', 200);
-            $psid = \App\Services\BankService::generatePsid('MEDICAL', $medicalFee, $cityId);
-
-            // Ensure uniqueness (though very unlikely to collide with 18 digits + time)
-            while (MedicalRequest::where('psid', $psid)->exists()) {
-                $psid = \App\Services\BankService::generatePsid('MEDICAL', $medicalFee, $cityId);
-            }
-
-            $created = MedicalRequest::create([
-                'citizen_id' => $citizenId,
-                'medical_center_id' => $medicalCenterId,
-                'status' => 'pending',
-                'payment_status' => 'unpaid',
-                'psid' => $psid,
-                'amount' => $medicalFee, // From central fees config
-                'created_by' => $user->id,
-            ]);
-
-            return ['duplicate' => false, 'record' => $created];
-        });
+        $medicalRequest = app(\App\Services\MedicalRequestService::class)
+            ->createForCitizen($citizenId, (int) $medicalCenterId, $user);
 
         if ($medicalRequest['duplicate']) {
             return redirect()
@@ -260,50 +221,15 @@ class MedicalRequestController extends Controller
             'reason.min' => 'Audit reason must be at least 5 characters.',
         ]);
 
-        if ($medicalRequest->payment_status !== 'paid') {
-            return redirect()->back()->with('error', 'Cannot action unpaid requests.');
-        }
+        $result = app(\App\Services\MedicalRequestService::class)->updateExamStatus(
+            $medicalRequest,
+            $validated['action'],
+            $user,
+            $validated['reason'] ?? null,
+            $request->ip()
+        );
 
-        $oldStatus = $medicalRequest->status;
-        $newStatus = $validated['action'];
-
-        if ($oldStatus === $newStatus) {
-            return redirect()->back()->with('error', "Medical request is already marked as {$newStatus}.");
-        }
-
-        if ($isSuperAdmin && $isOverride) {
-            $originalDoctorId = $medicalRequest->doctor_action_by;
-
-            // Preserve original doctor attribution if already set; only update status
-            $medicalRequest->update([
-                'status' => $newStatus,
-                'doctor_action_by' => $originalDoctorId ?? $user->id,
-                'doctor_action_at' => $medicalRequest->doctor_action_at ?? now(),
-            ]);
-
-            activity()
-                ->causedBy($user)
-                ->performedOn($medicalRequest)
-                ->withProperties([
-                    'psid' => $medicalRequest->psid,
-                    'old_status' => $oldStatus,
-                    'new_status' => $newStatus,
-                    'reason' => trim($validated['reason']),
-                    'original_doctor_id' => $originalDoctorId,
-                    'ip' => $request->ip(),
-                ])
-                ->log("Super Admin changed medical status from {$oldStatus} to {$newStatus}");
-
-            return redirect()->back()->with('success', "Medical status updated from {$oldStatus} to {$newStatus} and recorded in the audit log.");
-        }
-
-        $medicalRequest->update([
-            'status' => $newStatus,
-            'doctor_action_by' => $user->id,
-            'doctor_action_at' => now(),
-        ]);
-
-        return redirect()->back()->with('success', 'Request updated successfully.');
+        return redirect()->back()->with($result['ok'] ? 'success' : 'error', $result['message']);
     }
 
     public function getMedicalCenters(City $city)

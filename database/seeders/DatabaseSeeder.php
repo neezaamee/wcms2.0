@@ -27,6 +27,7 @@ class DatabaseSeeder extends Seeder
             StaffSeeder::class,
             FaisalabadStaffPostingSeeder::class,
             CitizensSeeder::class,
+            ViolationTypeAndFeeSeeder::class,
         ]);
 
         /* User::factory()->create([
