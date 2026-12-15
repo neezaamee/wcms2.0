@@ -1,0 +1,22 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer components {
+    /* Global Card Symmetry */
+    .card {
+        @apply bg-white rounded-xl shadow-lg border-none overflow-hidden transition-all duration-300;
+    }
+
+    .card:hover {
+        @apply shadow-xl transform -translate-y-1;
+    }
+
+    .card-header {
+        @apply bg-white border-b border-gray-100 p-4 font-semibold text-lg text-gray-800;
+    }
+
+    .card-body {
+        @apply p-6;
+    }
+}
