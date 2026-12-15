@@ -44,6 +44,11 @@ use Livewire\Volt\Volt;
 
 Route::get('/', fn() => view('public.landing'))->name('home');
 
+// Public QR / Certificate / PSID Verification Portal
+Route::get('/verify/{code?}', [\App\Http\Controllers\PublicVerificationController::class, 'show'])
+    ->middleware('throttle:30,1')
+    ->name('public.verify');
+
 // User profile (public or static page)
 Route::get('/user', fn() => view('app.users.profile-setting'))->name('user.profile');
 
@@ -157,6 +162,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/profile', [ProfileController::class, 'update'])->name('profile.update');
 
     // Medical Requests
+    Route::get('/medical-requests/{medical_request}/certificate', [\App\Http\Controllers\MedicalRequestController::class, 'certificate'])->name('medical-requests.certificate');
+    Route::get('/medical-requests/{medical_request}/certificate/download', [\App\Http\Controllers\MedicalRequestController::class, 'downloadCertificate'])->name('medical-requests.certificate.download');
     Route::get('/medical-requests/{medical_request}/voucher', [\App\Http\Controllers\MedicalRequestController::class, 'voucher'])->name('medical-requests.voucher');
     Route::get('/medical-requests/{medical_request}/voucher/download', [\App\Http\Controllers\MedicalRequestController::class, 'downloadVoucher'])->name('medical-requests.voucher.download');
     Route::get('/medical-requests/{medical_request}/thermal', [\App\Http\Controllers\MedicalRequestController::class, 'thermalReceipt'])->name('medical-requests.thermal');

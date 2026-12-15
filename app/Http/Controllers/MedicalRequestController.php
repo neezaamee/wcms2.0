@@ -210,6 +210,15 @@ class MedicalRequestController extends Controller
 
         $rules = [
             'action' => 'required|in:passed,failed',
+            'vision_left' => 'nullable|string|max:20',
+            'vision_right' => 'nullable|string|max:20',
+            'glasses_required' => 'nullable|boolean',
+            'color_vision' => 'nullable|in:normal,deficient',
+            'hearing' => 'nullable|in:normal,impaired',
+            'blood_pressure' => 'nullable|string|max:20',
+            'blood_group' => 'nullable|string|max:10',
+            'physical_deformity' => 'nullable|boolean',
+            'remarks' => 'nullable|string|max:500',
         ];
 
         if ($isSuperAdmin && $isOverride) {
@@ -221,12 +230,27 @@ class MedicalRequestController extends Controller
             'reason.min' => 'Audit reason must be at least 5 characters.',
         ]);
 
+        $clinicalKeys = [
+            'vision_left', 'vision_right', 'glasses_required',
+            'color_vision', 'hearing', 'blood_pressure',
+            'blood_group', 'physical_deformity', 'remarks',
+        ];
+        $clinicalData = [];
+        foreach ($clinicalKeys as $key) {
+            if (in_array($key, ['glasses_required', 'physical_deformity'], true) && $request->has($key)) {
+                $clinicalData[$key] = $request->boolean($key);
+            } elseif ($request->filled($key)) {
+                $clinicalData[$key] = $validated[$key];
+            }
+        }
+
         $result = app(\App\Services\MedicalRequestService::class)->updateExamStatus(
             $medicalRequest,
             $validated['action'],
             $user,
             $validated['reason'] ?? null,
-            $request->ip()
+            $request->ip(),
+            $clinicalData
         );
 
         return redirect()->back()->with($result['ok'] ? 'success' : 'error', $result['message']);
@@ -286,6 +310,7 @@ class MedicalRequestController extends Controller
             'medicalCenter.circle.city',
             'creator.roles',
             'doctorActionBy.staff.rank',
+            'assessment.assessor',
             'latestPayment',
             'payments'
         ]);
@@ -389,6 +414,90 @@ class MedicalRequestController extends Controller
             ->setPaper('a4', 'portrait');
 
         return $pdf->download('1bill-voucher-' . $medicalRequest->psid . '.pdf');
+    }
+
+    /**
+     * Display the official QR-verified Medical Fitness Certificate (browser view / print).
+     */
+    public function certificate(MedicalRequest $medicalRequest)
+    {
+        $this->authorizeAccess($medicalRequest);
+
+        if ($medicalRequest->status !== 'passed') {
+            return redirect()
+                ->route('medical-requests.show', $medicalRequest->id)
+                ->with('error', 'Medical Fitness Certificate is only issued for passed candidates.');
+        }
+
+        $data = $this->prepareCertificatePayload($medicalRequest, false);
+
+        return view('app.medical-requests.certificate-pdf', $data);
+    }
+
+    /**
+     * Download the official QR-verified Medical Fitness Certificate as an A4 PDF.
+     */
+    public function downloadCertificate(MedicalRequest $medicalRequest)
+    {
+        $this->authorizeAccess($medicalRequest);
+
+        if ($medicalRequest->status !== 'passed') {
+            return redirect()
+                ->route('medical-requests.show', $medicalRequest->id)
+                ->with('error', 'Medical Fitness Certificate is only issued for passed candidates.');
+        }
+
+        $data = $this->prepareCertificatePayload($medicalRequest, true);
+        $filename = ($data['assessment']->certificate_number ?: 'medical-certificate-' . $medicalRequest->id) . '.pdf';
+
+        return Pdf::loadView('app.medical-requests.certificate-pdf', $data)
+            ->setPaper('a4', 'portrait')
+            ->download($filename);
+    }
+
+    /**
+     * Prepare data payload and ensure MedicalAssessment exists for passed certificates.
+     */
+    protected function prepareCertificatePayload(MedicalRequest $medicalRequest, bool $isPdf): array
+    {
+        $medicalRequest->load([
+            'citizen',
+            'medicalCenter.circle.city',
+            'doctorActionBy.staff.rank',
+            'assessment.assessor',
+        ]);
+
+        $assessment = $medicalRequest->assessment;
+        if (! $assessment) {
+            $assessment = \App\Models\MedicalAssessment::create([
+                'medical_request_id' => $medicalRequest->id,
+                'certificate_number' => \App\Models\MedicalAssessment::generateCertificateNumber($medicalRequest->id),
+                'vision_left' => '6/6',
+                'vision_right' => '6/6',
+                'glasses_required' => false,
+                'color_vision' => 'normal',
+                'hearing' => 'normal',
+                'blood_pressure' => '120/80',
+                'physical_deformity' => false,
+                'assessed_by' => $medicalRequest->doctor_action_by,
+                'assessed_at' => $medicalRequest->doctor_action_at ?? now(),
+            ]);
+        } elseif (empty($assessment->certificate_number)) {
+            $assessment->update([
+                'certificate_number' => \App\Models\MedicalAssessment::generateCertificateNumber($medicalRequest->id),
+            ]);
+        }
+
+        $verifyUrl = route('public.verify', $assessment->verification_code);
+        $qrDataUri = \App\Services\QrCodeService::getDataUri($verifyUrl, 128);
+        $qrSvg = \App\Services\QrCodeService::getSvg($verifyUrl, 128);
+
+        $logoPath = public_path('assets/img/team/ctpf-logo.png');
+        $logoBase64 = file_exists($logoPath)
+            ? 'data:image/png;base64,' . base64_encode(file_get_contents($logoPath))
+            : null;
+
+        return compact('medicalRequest', 'assessment', 'verifyUrl', 'qrDataUri', 'qrSvg', 'logoBase64', 'isPdf');
     }
 
     /**

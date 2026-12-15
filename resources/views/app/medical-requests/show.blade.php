@@ -32,6 +32,12 @@
                         <i class="fas fa-print me-1"></i> Print Thermal Receipt
                     </a>
 
+                    @if($medicalRequest->status === 'passed')
+                        <a href="{{ route('medical-requests.certificate', $medicalRequest->id) }}" target="_blank" class="btn btn-success btn-sm shadow-none" title="Official QR-Verified Fitness Certificate">
+                            <i class="fas fa-certificate me-1"></i> Fitness Certificate
+                        </a>
+                    @endif
+
                     @if($medicalRequest->payment_status === 'unpaid')
                         @can('payments:process')
                             <a href="{{ route('payments.create', $medicalRequest->psid) }}" class="btn btn-success btn-sm">
@@ -294,29 +300,132 @@
                             </div>
                         </div>
 
+                        @if($medicalRequest->assessment)
+                            <hr class="my-3">
+                            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+                                <h6 class="mb-0 text-900 fs--1">
+                                    <i class="fas fa-heartbeat text-danger me-1"></i>Clinical Assessment &amp; Vitals
+                                </h6>
+                                <div class="d-flex align-items-center gap-2 flex-wrap">
+                                    @if($medicalRequest->assessment->certificate_number)
+                                        <span class="badge badge-soft-success font-monospace fs--2">
+                                            Cert: {{ $medicalRequest->assessment->certificate_number }}
+                                        </span>
+                                    @endif
+                                    <a href="{{ route('public.verify', $medicalRequest->assessment->verification_code) }}" target="_blank" class="badge badge-soft-primary font-monospace fs--2 text-decoration-none" title="Open Public Verification">
+                                        <i class="fas fa-qrcode me-1"></i>{{ $medicalRequest->assessment->verification_code }}
+                                    </a>
+                                </div>
+                            </div>
+                            <div class="row g-2 bg-light rounded p-2 border fs--1">
+                                <div class="col-6 col-md-3">
+                                    <span class="text-500 fs--2 d-block">Vision (L / R)</span>
+                                    <strong>{{ $medicalRequest->assessment->vision_left ?? '6/6' }} / {{ $medicalRequest->assessment->vision_right ?? '6/6' }}</strong>
+                                </div>
+                                <div class="col-6 col-md-3">
+                                    <span class="text-500 fs--2 d-block">Corrective Glasses</span>
+                                    <strong>{{ $medicalRequest->assessment->glasses_required ? 'Required' : 'Not Required' }}</strong>
+                                </div>
+                                <div class="col-6 col-md-3">
+                                    <span class="text-500 fs--2 d-block">Color Vision / Hearing</span>
+                                    <strong>{{ ucfirst($medicalRequest->assessment->color_vision ?? 'normal') }} / {{ ucfirst($medicalRequest->assessment->hearing ?? 'normal') }}</strong>
+                                </div>
+                                <div class="col-6 col-md-3">
+                                    <span class="text-500 fs--2 d-block">BP / Blood Group</span>
+                                    <strong>{{ $medicalRequest->assessment->blood_pressure ?? '120/80' }}{{ $medicalRequest->assessment->blood_group ? ' (' . $medicalRequest->assessment->blood_group . ')' : '' }}</strong>
+                                </div>
+                                @if($medicalRequest->assessment->physical_deformity || $medicalRequest->assessment->remarks)
+                                    <div class="col-12 border-top pt-2 mt-2">
+                                        @if($medicalRequest->assessment->physical_deformity)
+                                            <span class="badge badge-soft-warning me-2">Physical Deformity Noted</span>
+                                        @endif
+                                        @if($medicalRequest->assessment->remarks)
+                                            <span class="text-700"><strong>Remarks:</strong> {{ $medicalRequest->assessment->remarks }}</span>
+                                        @endif
+                                    </div>
+                                @endif
+                            </div>
+                        @endif
+
                         <!-- Doctor Actions (Doctor Role Only) -->
                         @role('doctor')
                             @if($medicalRequest->payment_status === 'paid' && $medicalRequest->status === 'pending')
                                 <hr class="my-3">
-                                <div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between p-3 bg-light rounded gap-2">
-                                    <span class="fw-semi-bold text-900 fs--1">Action Candidate Examination:</span>
-                                    <div class="d-flex gap-2">
-                                        <form action="{{ route('medical-requests.update', $medicalRequest->id) }}" method="POST" onsubmit="return confirm('Confirm candidate is PASSED (Fit for Driving)?');">
-                                            @csrf @method('PUT')
-                                            <input type="hidden" name="action" value="passed">
-                                            <button type="submit" class="btn btn-sm btn-success">
+                                <form action="{{ route('medical-requests.update', $medicalRequest->id) }}" method="POST" class="p-3 bg-light border rounded" id="doctorClinicalExamForm">
+                                    @csrf
+                                    @method('PUT')
+                                    <input type="hidden" name="action" id="doctorExamActionInput" value="passed">
+                                    <h6 class="fw-bold text-900 fs--1 mb-2">
+                                        <i class="fas fa-notes-medical text-primary me-1"></i>Record Clinical Vitals &amp; Final Decision
+                                    </h6>
+                                    <div class="row g-2 mb-3">
+                                        <div class="col-6 col-sm-3">
+                                            <label class="form-label fs--2 mb-1">Vision (Left)</label>
+                                            <input type="text" name="vision_left" class="form-control form-control-sm" value="6/6" placeholder="6/6">
+                                        </div>
+                                        <div class="col-6 col-sm-3">
+                                            <label class="form-label fs--2 mb-1">Vision (Right)</label>
+                                            <input type="text" name="vision_right" class="form-control form-control-sm" value="6/6" placeholder="6/6">
+                                        </div>
+                                        <div class="col-6 col-sm-3">
+                                            <label class="form-label fs--2 mb-1">Blood Pressure</label>
+                                            <input type="text" name="blood_pressure" class="form-control form-control-sm" value="120/80" placeholder="120/80">
+                                        </div>
+                                        <div class="col-6 col-sm-3">
+                                            <label class="form-label fs--2 mb-1">Blood Group</label>
+                                            <select name="blood_group" class="form-select form-select-sm">
+                                                <option value="">-- Optional --</option>
+                                                @foreach(['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] as $bg)
+                                                    <option value="{{ $bg }}">{{ $bg }}</option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                        <div class="col-6 col-sm-3">
+                                            <label class="form-label fs--2 mb-1">Color Vision</label>
+                                            <select name="color_vision" class="form-select form-select-sm">
+                                                <option value="normal">Normal</option>
+                                                <option value="deficient">Deficient</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-6 col-sm-3">
+                                            <label class="form-label fs--2 mb-1">Hearing</label>
+                                            <select name="hearing" class="form-select form-select-sm">
+                                                <option value="normal">Normal</option>
+                                                <option value="impaired">Impaired</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-6 col-sm-3">
+                                            <label class="form-label fs--2 mb-1">Glasses</label>
+                                            <select name="glasses_required" class="form-select form-select-sm">
+                                                <option value="0">Not Required</option>
+                                                <option value="1">Required</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-6 col-sm-3">
+                                            <label class="form-label fs--2 mb-1">Physical Deformity</label>
+                                            <select name="physical_deformity" class="form-select form-select-sm">
+                                                <option value="0">None</option>
+                                                <option value="1">Yes (Note below)</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-12">
+                                            <input type="text" name="remarks" class="form-control form-control-sm" maxlength="500" placeholder="Clinical remarks or restriction notes (optional)...">
+                                        </div>
+                                    </div>
+                                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                                        <small class="text-600 fs--2">Passing automatically issues a QR-verifiable Medical Fitness Certificate.</small>
+                                        <div class="d-flex gap-2">
+                                            <button type="submit" class="btn btn-sm btn-success px-3"
+                                                onclick="document.getElementById('doctorExamActionInput').value='passed'; return confirm('Confirm candidate is PASSED (Fit for Driving)?');">
                                                 <i class="fas fa-check-circle me-1"></i> Pass Examination
                                             </button>
-                                        </form>
-                                        <form action="{{ route('medical-requests.update', $medicalRequest->id) }}" method="POST" onsubmit="return confirm('Confirm candidate is FAILED (Unfit)?');">
-                                            @csrf @method('PUT')
-                                            <input type="hidden" name="action" value="failed">
-                                            <button type="submit" class="btn btn-sm btn-danger">
+                                            <button type="submit" class="btn btn-sm btn-danger px-3"
+                                                onclick="document.getElementById('doctorExamActionInput').value='failed'; return confirm('Confirm candidate is FAILED (Unfit)?');">
                                                 <i class="fas fa-times-circle me-1"></i> Fail Examination
                                             </button>
-                                        </form>
+                                        </div>
                                     </div>
-                                </div>
+                                </form>
                             @elseif($medicalRequest->payment_status !== 'paid')
                                 <div class="alert alert-soft-warning border-0 mb-0 mt-3 p-2 fs--2">
                                     <i class="fas fa-exclamation-triangle me-1"></i> Doctor action is locked until the 1Bill fee (Rs. 200) is paid.
@@ -386,6 +495,21 @@
                                 </div>
                             </div>
                         </a>
+
+                        @if($medicalRequest->status === 'passed')
+                            <a href="{{ route('medical-requests.certificate', $medicalRequest->id) }}" target="_blank" class="btn btn-success btn-sm text-start py-2 w-100 mb-2 shadow-sm">
+                                <div class="d-flex align-items-center">
+                                    <i class="fas fa-certificate fa-lg me-3"></i>
+                                    <div>
+                                        <div class="fw-bold">View Fitness Certificate</div>
+                                        <small class="text-white-50 d-block fs--2">QR-verified official A4 certificate</small>
+                                    </div>
+                                </div>
+                            </a>
+                            <a href="{{ route('medical-requests.certificate.download', $medicalRequest->id) }}" class="btn btn-falcon-success btn-sm text-start py-1 w-100 mb-2">
+                                <i class="fas fa-file-pdf me-2"></i> Download Certificate PDF
+                            </a>
+                        @endif
 
                         @if($medicalRequest->payment_status === 'unpaid')
                             @can('payments:process')

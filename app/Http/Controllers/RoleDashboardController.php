@@ -24,6 +24,9 @@ class RoleDashboardController extends Controller
             'duty_officer'    => $this->getDutyOfficerData(),
             'accountant'  => $this->getAccountantData(),
             'citizen'     => $this->getCitizenData(),
+            'ig', 'dig', 'addl_ig', 'reader' => $this->getExecutiveData(),
+            'circle_officer', 'incharge' => $this->getCircleOfficerData(),
+            'deo'         => $this->getDeoData(),
             default       => [],
         };
 
@@ -136,14 +139,25 @@ class RoleDashboardController extends Controller
     {
         $user = Auth::user();
         $staff = $user->staff;
+        $today = today();
 
         $data = [
             'pendingUnpaid' => 0,
             'pendingPaid' => 0,
             'passedThisMonth' => 0,
             'failedThisMonth' => 0,
+            'medicalToday' => 0,
+            'challansToday' => 0,
+            'boundedVehicles' => 0,
+            'releasedToday' => 0,
+            'warningsToday' => 0,
+            'warningsMonth' => 0,
+            'revenueToday' => 0,
+            'revenueMonth' => 0,
+            'centerSummary' => collect(),
             'recentRequests' => collect(),
-            'cityName' => 'All Locations',
+            'cityName' => 'Unassigned City',
+            'hasCityPosting' => false,
         ];
 
         if ($staff && $staff->activePosting) {
@@ -151,18 +165,49 @@ class RoleDashboardController extends Controller
             $cityId = $posting->city_id ?? ($posting->circle?->city_id ?? ($posting->medicalCenter?->circle?->city_id ?? null));
 
             if ($cityId) {
-                $city = \App\Models\City::find($cityId);
-                $data['cityName'] = $city ? $city->name : 'N/A';
+                $city = \App\Models\City::withoutGlobalScope('jurisdiction')->find($cityId);
+                $data['cityName'] = $city ? $city->name : 'Assigned City';
+                $data['hasCityPosting'] = true;
 
                 $baseQuery = MedicalRequest::whereHas('medicalCenter.circle', function ($query) use ($cityId) {
                     $query->where('city_id', $cityId);
                 });
 
+                $data['medicalToday'] = (clone $baseQuery)->whereDate('created_at', $today)->count();
                 $data['pendingUnpaid'] = (clone $baseQuery)->where('status', 'pending')->where('payment_status', 'unpaid')->count();
                 $data['pendingPaid'] = (clone $baseQuery)->where('status', 'pending')->where('payment_status', 'paid')->count();
                 $data['passedThisMonth'] = (clone $baseQuery)->where('status', 'passed')->whereMonth('doctor_action_at', now()->month)->whereYear('doctor_action_at', now()->year)->count();
                 $data['failedThisMonth'] = (clone $baseQuery)->where('status', 'failed')->whereMonth('doctor_action_at', now()->month)->whereYear('doctor_action_at', now()->year)->count();
-                $data['recentRequests'] = (clone $baseQuery)->with(['citizen', 'medicalCenter'])->latest()->take(10)->get();
+                $data['recentRequests'] = (clone $baseQuery)->with(['citizen', 'medicalCenter', 'doctorActionBy'])->latest()->take(10)->get();
+
+                $cityChallans = \App\Models\Challan::whereHas('dumpingPoint.circle', fn ($q) => $q->where('city_id', $cityId));
+                $data['challansToday'] = (clone $cityChallans)->whereDate('created_at', $today)->count();
+                $data['boundedVehicles'] = (clone $cityChallans)->bounded()->count();
+                $data['releasedToday'] = (clone $cityChallans)->whereDate('released_at', $today)->count();
+
+                $cityWarnings = \App\Models\Warning::whereHas('circle', fn ($q) => $q->where('city_id', $cityId));
+                $data['warningsToday'] = (clone $cityWarnings)->whereDate('created_at', $today)->count();
+                $data['warningsMonth'] = (clone $cityWarnings)->whereMonth('created_at', now()->month)->whereYear('created_at', now()->year)->count();
+
+                $cityPayments = \App\Models\Payment::withoutGlobalScope('jurisdiction')
+                    ->where('status', 'success')
+                    ->where(function ($q) use ($cityId) {
+                        $q->whereHas('medicalRequest.medicalCenter.circle', fn ($mq) => $mq->where('city_id', $cityId))
+                          ->orWhereHas('challan.dumpingPoint.circle', fn ($cq) => $cq->where('city_id', $cityId));
+                    });
+
+                $data['revenueToday'] = (clone $cityPayments)->whereDate('paid_at', $today)->sum('amount');
+                $data['revenueMonth'] = (clone $cityPayments)->whereMonth('paid_at', now()->month)->whereYear('paid_at', now()->year)->sum('amount');
+
+                $data['centerSummary'] = \App\Models\MedicalCenter::whereHas('circle', fn ($q) => $q->where('city_id', $cityId))
+                    ->withCount([
+                        'medicalRequests as requests_today_count' => fn ($q) => $q->whereDate('created_at', $today),
+                        'medicalRequests as pending_paid_count' => fn ($q) => $q->where('status', 'pending')->where('payment_status', 'paid'),
+                        'medicalRequests as entertained_today_count' => fn ($q) => $q->whereDate('doctor_action_at', $today)->whereIn('status', ['passed', 'failed']),
+                    ])
+                    ->orderByDesc('requests_today_count')
+                    ->take(6)
+                    ->get();
             }
         }
 
@@ -370,20 +415,30 @@ class RoleDashboardController extends Controller
     private function getLifterChallanOfficerData()
     {
         $user = Auth::user();
+        $today = today();
+        $base = \App\Models\Challan::where('officer_id', $user->id);
+
         return [
-            'totalChallans' => \App\Models\Challan::where('officer_id', $user->id)->count(),
-            'unpaidChallans' => \App\Models\Challan::where('officer_id', $user->id)->where('payment_status', 'unpaid')->count(),
-            'todayChallans' => \App\Models\Challan::where('officer_id', $user->id)->whereDate('created_at', now()->today())->count(),
+            'totalChallans' => (clone $base)->count(),
+            'paidChallans' => (clone $base)->where('payment_status', 'paid')->count(),
+            'unpaidChallans' => (clone $base)->where('payment_status', 'unpaid')->count(),
+            'boundedByMe' => (clone $base)->bounded()->count(),
+            'todayChallans' => (clone $base)->whereDate('created_at', $today)->count(),
+            'todayFineValue' => (clone $base)->whereDate('created_at', $today)->sum('fine_amount'),
+            'recentChallans' => (clone $base)->with(['dumpingPoint', 'pickUpPoint'])->latest()->take(8)->get(),
         ];
     }
 
     private function getWarningOfficerData()
     {
         $user = Auth::user();
+        $base = \App\Models\Warning::where('officer_id', $user->id);
+
         return [
-            'totalWarnings' => \App\Models\Warning::where('officer_id', $user->id)->count(),
-            'todayWarnings' => \App\Models\Warning::where('officer_id', $user->id)->whereDate('created_at', now()->today())->count(),
-            'recentWarnings' => \App\Models\Warning::where('officer_id', $user->id)->latest()->take(5)->get(),
+            'totalWarnings' => (clone $base)->count(),
+            'todayWarnings' => (clone $base)->whereDate('created_at', today())->count(),
+            'monthWarnings' => (clone $base)->whereMonth('created_at', now()->month)->whereYear('created_at', now()->year)->count(),
+            'recentWarnings' => (clone $base)->with(['circle', 'sector'])->latest()->take(8)->get(),
         ];
     }
 
@@ -396,27 +451,104 @@ class RoleDashboardController extends Controller
             'totalBounded' => 0,
             'paidBounded' => 0,
             'unpaidBounded' => 0,
+            'releasedToday' => 0,
             'boundedVehicles' => collect(),
             'dumpingPoint' => null,
         ];
 
         if ($staff && $staff->activePosting) {
             $dumpingPointId = $staff->activePosting->dumping_point_id;
-            
+
             if ($dumpingPointId) {
-                $data['dumpingPoint'] = \App\Models\DumpingPoint::find($dumpingPointId);
-                
+                $data['dumpingPoint'] = \App\Models\DumpingPoint::withoutGlobalScope('jurisdiction')->find($dumpingPointId);
+
                 $baseQuery = \App\Models\Challan::where('dumping_point_id', $dumpingPointId)
                     ->bounded();
 
                 $data['totalBounded'] = (clone $baseQuery)->count();
                 $data['paidBounded'] = (clone $baseQuery)->where('payment_status', 'paid')->count();
                 $data['unpaidBounded'] = (clone $baseQuery)->where('payment_status', 'unpaid')->count();
+                $data['releasedToday'] = \App\Models\Challan::where('dumping_point_id', $dumpingPointId)
+                    ->whereDate('released_at', today())
+                    ->count();
                 $data['boundedVehicles'] = (clone $baseQuery)->with(['officer', 'pickUpPoint'])->latest()->take(10)->get();
             }
         }
 
         return $data;
+    }
+
+    private function getExecutiveData(): array
+    {
+        $today = today();
+        $medBase = MedicalRequest::withoutGlobalScope('jurisdiction');
+        $payBase = \App\Models\Payment::withoutGlobalScope('jurisdiction')->where('status', 'success');
+
+        return [
+            'dashboardPartial' => 'app.dashboards.partials._executive',
+            'medicalToday' => (clone $medBase)->whereDate('created_at', $today)->count(),
+            'medicalMonth' => (clone $medBase)->whereMonth('created_at', now()->month)->whereYear('created_at', now()->year)->count(),
+            'challansToday' => \App\Models\Challan::whereDate('created_at', $today)->count(),
+            'boundedTotal' => \App\Models\Challan::bounded()->count(),
+            'warningsToday' => \App\Models\Warning::whereDate('created_at', $today)->count(),
+            'warningsMonth' => \App\Models\Warning::whereMonth('created_at', now()->month)->whereYear('created_at', now()->year)->count(),
+            'revenueToday' => (clone $payBase)->whereDate('paid_at', $today)->sum('amount'),
+            'revenueMonth' => (clone $payBase)->whereMonth('paid_at', now()->month)->whereYear('paid_at', now()->year)->sum('amount'),
+        ];
+    }
+
+    private function getCircleOfficerData(): array
+    {
+        $user = Auth::user();
+        $posting = $user->staff?->activePosting;
+        $circleId = $posting?->circle_id;
+        $today = today();
+
+        $challanBase = \App\Models\Challan::query();
+        $warningBase = \App\Models\Warning::query();
+        $medBase = MedicalRequest::withoutGlobalScope('jurisdiction');
+        $scopeLabel = 'Assigned Jurisdiction';
+
+        if ($circleId) {
+            $circle = \App\Models\Circle::withoutGlobalScope('jurisdiction')->find($circleId);
+            $scopeLabel = $circle?->name ?? 'Assigned Circle';
+            $challanBase->whereHas('dumpingPoint', fn ($q) => $q->withoutGlobalScope('jurisdiction')->where('circle_id', $circleId));
+            $warningBase->where('circle_id', $circleId);
+            $medBase->whereHas('medicalCenter', fn ($q) => $q->withoutGlobalScope('jurisdiction')->where('circle_id', $circleId));
+        } elseif ($posting?->medical_center_id) {
+            $mcId = $posting->medical_center_id;
+            $mc = \App\Models\MedicalCenter::withoutGlobalScope('jurisdiction')->find($mcId);
+            $scopeLabel = $mc?->name ?? 'Assigned Center';
+            $medBase->where('medical_center_id', $mcId);
+        }
+
+        return [
+            'dashboardPartial' => 'app.dashboards.partials._circle_officer',
+            'scopeLabel' => $scopeLabel,
+            'challansToday' => (clone $challanBase)->whereDate('created_at', $today)->count(),
+            'boundedTotal' => (clone $challanBase)->bounded()->count(),
+            'medicalToday' => (clone $medBase)->whereDate('created_at', $today)->count(),
+            'warningsToday' => (clone $warningBase)->whereDate('created_at', $today)->count(),
+            'recentChallans' => (clone $challanBase)->with(['dumpingPoint', 'officer'])->latest()->take(8)->get(),
+        ];
+    }
+
+    private function getDeoData(): array
+    {
+        $user = Auth::user();
+        $today = today();
+
+        $myMed = MedicalRequest::withoutGlobalScope('jurisdiction')->where('created_by', $user->id);
+        $myChallans = \App\Models\Challan::where('officer_id', $user->id);
+
+        return [
+            'dashboardPartial' => 'app.dashboards.partials._deo',
+            'myMedicalToday' => (clone $myMed)->whereDate('created_at', $today)->count(),
+            'myMedicalTotal' => (clone $myMed)->count(),
+            'myChallansToday' => (clone $myChallans)->whereDate('created_at', $today)->count(),
+            'myChallansTotal' => (clone $myChallans)->count(),
+            'recentMedical' => (clone $myMed)->with(['citizen', 'medicalCenter'])->latest()->take(6)->get(),
+        ];
     }
 
     private function getAccountantData()

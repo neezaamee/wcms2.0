@@ -68,7 +68,7 @@
 
     {{-- Role-specific Content --}}
     @php
-        $partialPath = "app.dashboards.partials._" . str_replace('-', '_', $role);
+        $partialPath = $dashboardPartial ?? ("app.dashboards.partials._" . str_replace('-', '_', $role));
     @endphp
 
     @if(view()->exists($partialPath))

@@ -53,6 +53,11 @@ class MedicalRequest extends Model
         return $this->belongsTo(User::class, 'doctor_action_by');
     }
 
+    public function assessment()
+    {
+        return $this->hasOne(MedicalAssessment::class);
+    }
+
     public function scopePending($query)
     {
         return $query->where('status', 'pending');

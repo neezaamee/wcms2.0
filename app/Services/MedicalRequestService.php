@@ -67,14 +67,15 @@ class MedicalRequestService
         string $newStatus,
         User $actor,
         ?string $reason = null,
-        ?string $ip = null
+        ?string $ip = null,
+        array $clinicalData = []
     ): array {
         if ($medicalRequest->payment_status !== 'paid') {
             return ['ok' => false, 'message' => 'Cannot action unpaid requests.', 'override' => false];
         }
 
         $oldStatus = $medicalRequest->status;
-        if ($oldStatus === $newStatus) {
+        if ($oldStatus === $newStatus && empty($clinicalData)) {
             return ['ok' => false, 'message' => "Medical request is already marked as {$newStatus}.", 'override' => false];
         }
 
@@ -97,6 +98,8 @@ class MedicalRequestService
                 'doctor_action_by' => $originalDoctorId ?? $actor->id,
                 'doctor_action_at' => $medicalRequest->doctor_action_at ?? now(),
             ]);
+
+            $this->syncAssessment($medicalRequest, $newStatus, $originalDoctorId ?? $actor->id, $clinicalData);
 
             activity()
                 ->causedBy($actor)
@@ -124,6 +127,46 @@ class MedicalRequestService
             'doctor_action_at' => now(),
         ]);
 
+        $this->syncAssessment($medicalRequest, $newStatus, $actor->id, $clinicalData);
+
         return ['ok' => true, 'message' => 'Request updated successfully.', 'override' => false];
+    }
+
+    protected function syncAssessment(
+        MedicalRequest $medicalRequest,
+        string $status,
+        int $assessorId,
+        array $clinicalData = []
+    ): \App\Models\MedicalAssessment {
+        $existing = \App\Models\MedicalAssessment::where('medical_request_id', $medicalRequest->id)->first();
+
+        $certNumber = $existing?->certificate_number;
+        if ($status === 'passed' && empty($certNumber)) {
+            $certNumber = \App\Models\MedicalAssessment::generateCertificateNumber($medicalRequest->id);
+        }
+
+        $payload = [
+            'certificate_number' => $certNumber,
+            'vision_left' => $clinicalData['vision_left'] ?? ($existing?->vision_left ?? '6/6'),
+            'vision_right' => $clinicalData['vision_right'] ?? ($existing?->vision_right ?? '6/6'),
+            'glasses_required' => array_key_exists('glasses_required', $clinicalData)
+                ? (bool) $clinicalData['glasses_required']
+                : ($existing?->glasses_required ?? false),
+            'color_vision' => $clinicalData['color_vision'] ?? ($existing?->color_vision ?? 'normal'),
+            'hearing' => $clinicalData['hearing'] ?? ($existing?->hearing ?? 'normal'),
+            'blood_pressure' => $clinicalData['blood_pressure'] ?? ($existing?->blood_pressure ?? '120/80'),
+            'blood_group' => $clinicalData['blood_group'] ?? ($existing?->blood_group ?? null),
+            'physical_deformity' => array_key_exists('physical_deformity', $clinicalData)
+                ? (bool) $clinicalData['physical_deformity']
+                : ($existing?->physical_deformity ?? false),
+            'remarks' => $clinicalData['remarks'] ?? ($existing?->remarks ?? null),
+            'assessed_by' => $existing?->assessed_by ?? $assessorId,
+            'assessed_at' => $existing?->assessed_at ?? now(),
+        ];
+
+        return \App\Models\MedicalAssessment::updateOrCreate(
+            ['medical_request_id' => $medicalRequest->id],
+            $payload
+        );
     }
 }

@@ -1,31 +1,54 @@
+@if(empty($dumpingPoint))
+    <div class="alert alert-warning border-0 d-flex align-items-center mb-3">
+        <i class="fas fa-exclamation-triangle fs-4 me-3"></i>
+        <div class="fs--1">
+            <strong>No Active Dumping Point Posting:</strong> Please contact the Administrator to link your staff posting to an active Dumping Point.
+        </div>
+    </div>
+@endif
+
 <div class="row g-3">
-    <!-- Stats Row -->
-    <div class="col-sm-4">
-        <x-falcon.statistic-card 
-            value="{{ $totalBounded }}"
+    <div class="col-md-6 col-xxl-3">
+        <x-falcon.statistic-card
+            value="{{ $totalBounded ?? 0 }}"
             label="Total Bounded (Current)"
             icon="fas fa-car"
             color="warning"
+            trend="{{ $dumpingPoint?->name ?? 'Assigned Dumping Point' }}"
+            trendColor="secondary"
         />
     </div>
-    <div class="col-sm-4">
-        <x-falcon.statistic-card 
-            value="{{ $paidBounded }}"
-            label="Paid & Ready to Release"
+    <div class="col-md-6 col-xxl-3">
+        <x-falcon.statistic-card
+            value="{{ $paidBounded ?? 0 }}"
+            label="Paid &amp; Ready to Release"
             icon="fas fa-check-circle"
             color="success"
+            trend="1Bill verified for release"
+            trendColor="success"
         />
     </div>
-    <div class="col-sm-4">
-        <x-falcon.statistic-card 
-            value="{{ $unpaidBounded }}"
+    <div class="col-md-6 col-xxl-3">
+        <x-falcon.statistic-card
+            value="{{ $unpaidBounded ?? 0 }}"
             label="Unpaid Pending"
             icon="fas fa-clock"
             color="danger"
+            trend="Release locked until paid"
+            trendColor="danger"
+        />
+    </div>
+    <div class="col-md-6 col-xxl-3">
+        <x-falcon.statistic-card
+            value="{{ $releasedToday ?? 0 }}"
+            label="Released Today"
+            icon="fas fa-unlock-alt"
+            color="info"
+            trend="Handed over today"
+            trendColor="info"
         />
     </div>
 
-    <!-- Bounded Vehicles Table -->
     <div class="col-lg-12">
         <x-falcon.card title="Bounded Vehicles at {{ $dumpingPoint?->name ?? 'Assigned Point' }}" bodyClass="p-0">
             <x-slot name="headerActions">
@@ -46,18 +69,18 @@
                     </tr>
                 </thead>
                 <tbody>
-                    @forelse($boundedVehicles as $challan)
+                    @forelse($boundedVehicles ?? [] as $challan)
                         <tr>
                             <td class="ps-3 align-middle">
                                 <strong class="text-dark">{{ strtoupper($challan->vehicle_number) }}</strong><br>
                                 <span class="text-500 fs--2">{{ ucfirst($challan->vehicle_type) }}</span>
                             </td>
                             <td class="align-middle">
-                                <span class="fw-semi-bold text-800">{{ $challan->violator_name }}</span><br>
-                                <span class="text-500 fs--2">{{ $challan->violator_cnic }}</span>
+                                <span class="fw-semi-bold text-800">{{ \Illuminate\Support\Str::title($challan->violator_name) }}</span><br>
+                                <span class="text-500 font-monospace fs--2">{{ $challan->violator_cnic }}</span>
                             </td>
-                            <td class="align-middle fw-bold text-dark fs--1">{{ $challan->psid }}</td>
-                            <td class="align-middle text-dark">Rs. {{ number_format($challan->fine_amount) }}</td>
+                            <td class="align-middle font-monospace fw-bold text-dark fs--2">{{ $challan->psid }}</td>
+                            <td class="align-middle text-dark">Rs. {{ number_format((float) $challan->fine_amount) }}</td>
                             <td class="align-middle text-center">
                                 @if($challan->isPaid())
                                     <x-falcon.badge variant="success"><span class="fas fa-check me-1"></span>Paid</x-falcon.badge>
@@ -80,23 +103,12 @@
                     @empty
                         <tr>
                             <td colspan="6" class="text-center py-4 text-500">
-                                <img class="mb-2" src="{{ asset('assets/img/icons/spot-illustrations/empty.png') }}" alt="No data" width="60"><br>
-                                No bounded vehicles found at this location.
+                                No bounded vehicles currently waiting at this dumping point.
                             </td>
                         </tr>
                     @endforelse
                 </tbody>
             </x-falcon.table>
-
-            @if($boundedVehicles->count() > 0)
-                <x-slot name="footer">
-                    <div class="row flex-between-center">
-                        <div class="col-auto">
-                            <p class="fs--1 mb-0 text-muted">Showing latest records</p>
-                        </div>
-                    </div>
-                </x-slot>
-            @endif
         </x-falcon.card>
     </div>
 </div>

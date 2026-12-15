@@ -82,6 +82,7 @@
                     <ul class="navbar-nav ms-auto mb-2 mb-lg-0 align-items-lg-center gap-lg-2">
                         <li class="nav-item"><a class="nav-link" href="#hero">Home</a></li>
                         <li class="nav-item"><a class="nav-link" href="#services">E-Services</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{{ route('public.verify') }}"><i class="bi bi-qr-code-scan me-1 text-warning"></i>Verify Certificate</a></li>
                         <li class="nav-item"><a class="nav-link" href="#how-it-works">1Bill Guide</a></li>
                         <li class="nav-item"><a class="nav-link" href="#contact">Contact</a></li>
 
@@ -258,6 +259,7 @@
                     <ul class="list-unstyled small">
                         <li><a href="{{ route('login') }}" class="text-white text-decoration-none">Portal Login</a></li>
                         <li class="mt-1"><a href="{{ route('register') }}" class="text-white text-decoration-none">Citizen Registration</a></li>
+                        <li class="mt-1"><a href="{{ route('public.verify') }}" class="text-white text-decoration-none">Verify Certificate / PSID</a></li>
                         <li class="mt-1"><a href="{{ route('password.request') }}" class="text-white text-decoration-none">Reset Password</a></li>
                     </ul>
                 </div>
