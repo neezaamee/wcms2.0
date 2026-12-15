@@ -49,3 +49,31 @@ Route::prefix('mock-bank')->middleware(['bank.sandbox', 'throttle:30,1'])->group
     Route::post('/sync-local-status', [MockBankController::class, 'syncLocalStatus']);
 });
 
+// ==========================
+// WCMS 2.0 Field Officer Mobile & Ops API (/api/v2/*)
+// ==========================
+Route::prefix('v2')->name('api.v2.')->group(function () {
+    Route::get('/health', \App\Http\Controllers\Api\V2\HealthController::class)
+        ->middleware('throttle:60,1')
+        ->name('health');
+
+    Route::post('/auth/login', [\App\Http\Controllers\Api\V2\AuthController::class, 'login'])
+        ->middleware('throttle:15,1')
+        ->name('auth.login');
+
+    Route::middleware(['auth:sanctum', 'active.user', 'throttle:120,1'])->group(function () {
+        Route::get('/auth/me', [\App\Http\Controllers\Api\V2\AuthController::class, 'me'])->name('auth.me');
+        Route::post('/auth/logout', [\App\Http\Controllers\Api\V2\AuthController::class, 'logout'])->name('auth.logout');
+
+        // Reference sync catalogs
+        Route::get('/violations', [\App\Http\Controllers\Api\V2\ReferenceDataController::class, 'violations'])->name('violations');
+        Route::get('/dumping-points', [\App\Http\Controllers\Api\V2\ReferenceDataController::class, 'dumpingPoints'])->name('dumping-points');
+        Route::get('/pick-up-points', [\App\Http\Controllers\Api\V2\ReferenceDataController::class, 'pickUpPoints'])->name('pick-up-points');
+
+        // Enforcement operations
+        Route::get('/challans/lookup', [\App\Http\Controllers\Api\V2\EnforcementController::class, 'lookup'])->name('challans.lookup');
+        Route::post('/challans', [\App\Http\Controllers\Api\V2\EnforcementController::class, 'storeChallan'])->name('challans.store');
+        Route::post('/warnings', [\App\Http\Controllers\Api\V2\EnforcementController::class, 'storeWarning'])->name('warnings.store');
+    });
+});
+

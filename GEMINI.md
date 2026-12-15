@@ -156,4 +156,20 @@
 - **Local Mailer**: Laragon **Mailpit** (`MAIL_MAILER=smtp`, `MAIL_HOST=127.0.0.1`, `MAIL_PORT=1025`).
 - **Timezone**: `APP_TIMEZONE=Asia/Karachi` and `DB_TIMEZONE=+05:00` (`config/database.php`). MySQL `TIMESTAMP` columns store UTC on disk and convert to `+05:00` on Laravel reads.
 - **Deployment**: Hostinger Git Auto-Deployment pulls from `origin/home-laptop-red`; `.github/workflows/main.yml` is set to `workflow_dispatch` (manual-only). Run migrations & cache clear via `/system/migrations` after deploying.
-- **Key Test Suites**: `RoleDashboardsTest`, `MedicalAssistantAndRequestsTest`, `EnhancedProfileTest`, `CitizenRegistrationAndVerificationTest`, `SuperAdminUsersManagementTest`, `SystemMigrationModuleTest`, `LifterChallanTest`, `PaymentSearchTest`.
+- **Key Test Suites**: `RoleDashboardsTest`, `MedicalAssistantAndRequestsTest`, `EnhancedProfileTest`, `CitizenRegistrationAndVerificationTest`, `SuperAdminUsersManagementTest`, `SystemMigrationModuleTest`, `LifterChallanTest`, `PaymentSearchTest`, `SecurityHardeningTest`, `Phase2ArchitectureTest`, `Phase3ClinicalQrAndDashboardsTest`, `Phase4MobileApiNotificationsAndOpsTest`.
+
+---
+
+## 10. WCMS 2.0 Modernization Architecture (Phases 1–4)
+- **Repository**: `C:\laragon\www\wcms20` (`https://github.com/neezaamee/wcms2.0.git`, SHA-256 Git repo, branch `main`).
+- **Phase 1 (Security & Hygiene)**:
+  - Dropped `users.plain_password`, added `App\Http\Middleware\SecurityHeaders`, dynamic citizen role resolution, and PHP 8.3 GitHub Actions CI (`tests.yml`, `lint.yml`).
+- **Phase 2 (Domain Normalization & Performance)**:
+  - Dynamic `violation_types` & `fee_schedules` tables (`ViolationType`, `FeeSchedule`, `ViolationTypeAndFeeSeeder`), composite indexes across `medical_requests`, `challans`, and `payments`, request-memoized `HasJurisdiction` trait, and domain services (`MedicalRequestService`, `ChallanService`).
+- **Phase 3 (Clinical Vitals, QR Certificates, Public Verification & Full Dashboards)**:
+  - `medical_assessments` table & clinical vitals UI, zero-dependency ISO/IEC 18004 `QrCodeService`, official QR-verified A4 Medical Fitness Certificate (`/medical-requests/{id}/certificate` & `/certificate/download`), privacy-masked public verification portal (`/verify/{code?}`), and tailored dashboards for all 17 roles.
+- **Phase 4 (Mobile API v2, Queued Notifications, 1Link Reconciliation & Automated Backups)**:
+  - Sanctum Field Officer Mobile API (`/api/v2/auth/*`, `/violations`, `/dumping-points`, `/pick-up-points`, idempotent `/challans` & `/warnings` via `client_reference`, `/challans/lookup`, and `/api/v2/health`).
+  - Queueable citizen notifications (`MedicalPsidIssuedNotification`, `PaymentConfirmedNotification`, `MedicalExamResultNotification` + `SmsGatewayChannel`).
+  - 1Link Settlement Reconciliation & CSV Auto-Sync UI (`/payments/reconciliation`).
+  - CLI-safe scheduled backup command (`php artisan wcms:backup --prune-days=30`) + path-traversal hardening in `BackupController`.

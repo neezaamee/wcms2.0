@@ -62,48 +62,15 @@ class BackupController extends Controller
      */
     public function create()
     {
-        if (!Auth::user()->hasRole(['super_admin', 'admin'])) {
+        if (!Auth::user()?->hasRole(['super_admin', 'admin'])) {
             abort(403);
         }
 
-        try {
-            $filename = 'backup-' . Carbon::now()->format('Y-m-d-H-i-s') . '.sql';
-            
-            // Use Storage facade to get the absolute path. 
-            // This ensures it matches where Storage::files() looks (e.g. storage/app/private/backups)
-            $path = Storage::path($this->backupPath . '/' . $filename);
-            
-            // Database credentials
-            $dbName = config('database.connections.mysql.database');
-            $dbUser = config('database.connections.mysql.username');
-            $dbPass = config('database.connections.mysql.password');
-            $dbHost = config('database.connections.mysql.host', '127.0.0.1');
+        $result = app(\App\Services\DatabaseBackupService::class)->createBackup();
 
-            $dsn = "mysql:host={$dbHost};dbname={$dbName}";
-            
-            // mysqldump-php settings
-            $dumpSettings = [
-                'compress' => 'None',
-                'no-data' => false,
-                'add-drop-table' => true,
-                'single-transaction' => true,
-                'lock-tables' => false,
-                'add-locks' => true,
-                'extended-insert' => true,
-            ];
-
-            $dump = new Mysqldump($dsn, $dbUser, $dbPass, $dumpSettings);
-            $dump->start($path);
-
-            if (file_exists($path) && filesize($path) > 0) {
-                return redirect()->route('backups.index')->with('success', 'Backup created successfully.');
-            } else {
-                return redirect()->route('backups.index')->with('error', 'Backup created but empty.');
-            }
-
-        } catch (\Exception $e) {
-            return redirect()->route('backups.index')->with('error', 'Exception: ' . $e->getMessage());
-        }
+        return redirect()
+            ->route('backups.index')
+            ->with($result['ok'] ? 'success' : 'error', $result['message']);
     }
 
     /**
@@ -111,11 +78,12 @@ class BackupController extends Controller
      */
     public function download($filename)
     {
-        if (!Auth::user()->hasRole(['super_admin', 'admin'])) {
+        if (!Auth::user()?->hasRole(['super_admin', 'admin'])) {
             abort(403);
         }
 
-        $path = $this->backupPath . '/' . $filename;
+        $safeFilename = basename((string) $filename);
+        $path = $this->backupPath . '/' . $safeFilename;
         if (Storage::exists($path)) {
             return Storage::download($path);
         }
@@ -127,11 +95,12 @@ class BackupController extends Controller
      */
     public function delete($filename)
     {
-        if (!Auth::user()->hasRole(['super_admin', 'admin'])) {
+        if (!Auth::user()?->hasRole(['super_admin', 'admin'])) {
             abort(403);
         }
 
-        $path = $this->backupPath . '/' . $filename;
+        $safeFilename = basename((string) $filename);
+        $path = $this->backupPath . '/' . $safeFilename;
         if (Storage::exists($path)) {
             Storage::delete($path);
             return back()->with('success', 'Backup deleted.');
@@ -145,13 +114,14 @@ class BackupController extends Controller
     public function restore($filename)
     {
         // STRICTLY Super Admin
-        if (!Auth::user()->hasRole('super_admin')) {
+        if (!Auth::user()?->hasRole('super_admin')) {
             abort(403, 'Only Super Admin can restore databases.');
         }
 
         try {
+            $safeFilename = basename((string) $filename);
             // Use Storage facade to get the correct absolute path
-            $path = Storage::path($this->backupPath . '/' . $filename);
+            $path = Storage::path($this->backupPath . '/' . $safeFilename);
             
             if (!file_exists($path)) {
                 return back()->with('error', 'Backup file not found on server.');

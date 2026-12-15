@@ -177,6 +177,10 @@ class PaymentController extends Controller
 
             DB::commit();
 
+            if ($isSuccess) {
+                \App\Services\CitizenNotificationDispatcher::notifyPaymentConfirmed($payment, $medicalRequest, null);
+            }
+
             // Redirect based on payment status
             if ($isSuccess) {
                 return redirect()->route('payments.success', $payment->id)

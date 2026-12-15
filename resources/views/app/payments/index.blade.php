@@ -18,6 +18,9 @@
                     </div>
                 </div>
             </div>
+            <x-falcon.button href="{{ route('payments.reconciliation') }}" variant="falcon-warning" size="sm" icon="fas fa-sync-alt">
+                1Link Reconciliation
+            </x-falcon.button>
             <x-falcon.button href="{{ route('payments.search') }}" variant="falcon-default" size="sm" icon="fas fa-search">
                 Advanced Search
             </x-falcon.button>

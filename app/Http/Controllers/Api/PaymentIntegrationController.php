@@ -161,12 +161,17 @@ class PaymentIntegrationController extends Controller
 
         try {
             return DB::transaction(function () use ($psid, $rawPsid, $candidates, $request) {
+                // Strict transaction_id idempotency guard against duplicate bank webhook retries
+                if (Payment::withoutGlobalScope('jurisdiction')->where('transaction_id', $request->transaction_id)->where('status', 'success')->exists()) {
+                    return response()->json(['status' => '00', 'message' => 'Already Paid']);
+                }
+
                 $challan = Challan::whereIn('psid', $candidates)->lockForUpdate()->first();
                 $medical = null;
                 $target = $challan;
 
                 if (!$challan) {
-                    $medical = MedicalRequest::whereIn('psid', $candidates)->lockForUpdate()->first();
+                    $medical = MedicalRequest::withoutGlobalScope('jurisdiction')->whereIn('psid', $candidates)->lockForUpdate()->first();
                     $target = $medical;
                 }
 
@@ -206,6 +211,8 @@ class PaymentIntegrationController extends Controller
 
                 // Audit Log
                 $this->logAction($psid, 'payment', 'U', 'P', 'Payment successful via bank API', $payment->id);
+
+                \App\Services\CitizenNotificationDispatcher::notifyPaymentConfirmed($payment, $medical, $challan);
 
                 return response()->json(['status' => '00', 'message' => 'Payment Successful']);
             });

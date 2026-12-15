@@ -52,6 +52,8 @@ class MedicalRequestService
                 'created_by' => $actor->id,
             ]);
 
+            CitizenNotificationDispatcher::notifyMedicalPsidIssued($created);
+
             return ['duplicate' => false, 'record' => $created];
         });
     }
@@ -114,6 +116,8 @@ class MedicalRequestService
                 ])
                 ->log("Super Admin changed medical status from {$oldStatus} to {$newStatus}");
 
+            CitizenNotificationDispatcher::notifyMedicalExamResult($medicalRequest->fresh(['citizen.user', 'assessment']));
+
             return [
                 'ok' => true,
                 'message' => "Medical status updated from {$oldStatus} to {$newStatus} and recorded in the audit log.",
@@ -128,6 +132,8 @@ class MedicalRequestService
         ]);
 
         $this->syncAssessment($medicalRequest, $newStatus, $actor->id, $clinicalData);
+
+        CitizenNotificationDispatcher::notifyMedicalExamResult($medicalRequest->fresh(['citizen.user', 'assessment']));
 
         return ['ok' => true, 'message' => 'Request updated successfully.', 'override' => false];
     }

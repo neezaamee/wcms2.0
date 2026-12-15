@@ -21,6 +21,8 @@ class Warning extends Model
         'violation_name',
         'location',
         'remarks',
+        'client_reference',
+        'evidence_photo_path',
     ];
 
     public function officer()

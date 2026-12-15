@@ -172,6 +172,8 @@ class OneLinkController extends Controller
 
             DB::commit();
 
+            \App\Services\CitizenNotificationDispatcher::notifyPaymentConfirmed($payment, $medical, $challan);
+
             return response()->json([
                 'response_code' => '00',
                 'response_message' => 'Payment Successful',

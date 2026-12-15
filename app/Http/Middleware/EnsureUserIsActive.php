@@ -11,10 +11,24 @@ class EnsureUserIsActive
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if (Auth::check() && Auth::user()->is_active === false) {
+        $user = $request->user() ?? Auth::user();
+
+        if ($user && $user->is_active === false) {
+            if ($request->expectsJson() || $request->is('api/*')) {
+                if (method_exists($user, 'currentAccessToken') && $user->currentAccessToken()) {
+                    $user->currentAccessToken()->delete();
+                }
+
+                return response()->json([
+                    'message' => 'Your account has been deactivated. Please contact the Super Administrator.',
+                ], 403);
+            }
+
             Auth::guard('web')->logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
+            if ($request->hasSession()) {
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+            }
 
             return redirect()->route('login')->withErrors([
                 'login' => 'Your account has been deactivated. Please contact the Super Administrator.',

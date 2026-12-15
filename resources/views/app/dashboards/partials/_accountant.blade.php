@@ -176,6 +176,9 @@
                 <x-falcon.button href="{{ route('reports.payments.by-center') }}" variant="falcon-info" class="text-start" icon="fas fa-hospital">
                     Revenue by Medical Center
                 </x-falcon.button>
+                <x-falcon.button href="{{ route('payments.reconciliation') }}" variant="falcon-warning" class="text-start" icon="fas fa-sync-alt">
+                    1Link Reconciliation &amp; Audit
+                </x-falcon.button>
                 <x-falcon.button href="{{ route('refunds.index') }}" variant="falcon-danger" class="text-start" icon="fas fa-hand-holding-usd">
                     Manage Refunds
                 </x-falcon.button>

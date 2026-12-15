@@ -251,6 +251,8 @@ Route::middleware(['auth', 'verified', 'role:super_admin|admin'])->group(functio
 Route::middleware(['auth', 'verified', 'role:super_admin|admin|accountant'])->group(function () {
     Route::get('/payments', [\App\Http\Controllers\PaymentController::class, 'index'])->name('payments.index');
     Route::get('/payments/search', [\App\Http\Controllers\PaymentController::class, 'search'])->name('payments.search');
+    Route::get('/payments/reconciliation', [\App\Http\Controllers\PaymentReconciliationController::class, 'index'])->name('payments.reconciliation');
+    Route::post('/payments/reconciliation/csv', [\App\Http\Controllers\PaymentReconciliationController::class, 'reconcileCsv'])->name('payments.reconciliation.csv');
     Route::get('/payments/{payment}', [\App\Http\Controllers\PaymentController::class, 'show'])->name('payments.show');
     
     // Payment Dashboard

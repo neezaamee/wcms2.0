@@ -23,6 +23,8 @@ class Challan extends Model
         'payment_status',
         'transaction_id',
         'psid',
+        'client_reference',
+        'evidence_photo_path',
         'released_at',
         'released_by_staff_id',
         'receiver_name',
