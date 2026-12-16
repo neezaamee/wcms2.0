@@ -7,8 +7,8 @@
             <div class="col-md-8">
                 <div class="card border-success">
                     <div class="card-header bg-success text-white text-center">
-                        <i class="bi bi-check-circle fs-1"></i>
-                        <h4 class="mb-0 mt-2">Payment Successful!</h4>
+                        <span class="fas fa-check-circle fs-1"></span>
+                        <h4 class="mb-0 mt-2 text-white">Payment Successful!</h4>
                     </div>
                     <div class="card-body">
                         <div class="alert alert-success">
@@ -62,21 +62,21 @@
                         <div class="card bg-light mb-4">
                             <div class="card-body">
                                 <h6 class="card-title mb-3">
-                                    <i class="bi bi-receipt"></i> Payment Receipt
+                                    <span class="fas fa-receipt me-1"></span> Payment Receipt
                                 </h6>
                                 <p class="text-muted small mb-3">Download your payment receipt for your records</p>
                                 <div class="d-grid gap-2 d-md-flex">
-                                    <a href="{{ route('payments.receipt', $payment->id) }}" class="btn btn-outline-primary"
+                                    <a href="{{ route('payments.receipt', $payment->id) }}" class="btn btn-falcon-primary"
                                         target="_blank">
-                                        <i class="bi bi-eye"></i> View Receipt
+                                        <span class="fas fa-eye me-1"></span> View Receipt
                                     </a>
                                     <a href="{{ route('payments.receipt.download', $payment->id) }}"
                                         class="btn btn-primary">
-                                        <i class="bi bi-download"></i> Download PDF
+                                        <span class="fas fa-download me-1"></span> Download PDF
                                     </a>
                                     <a href="{{ route('payments.receipt.thermal', $payment->id) }}"
-                                        class="btn btn-outline-secondary">
-                                        <i class="bi bi-printer"></i> Thermal Receipt
+                                        class="btn btn-falcon-default">
+                                        <span class="fas fa-print me-1"></span> Thermal Receipt
                                     </a>
                                 </div>
                             </div>
@@ -84,8 +84,8 @@
 
                         <hr>
 
-                        <div class="alert alert-info">
-                            <i class="bi bi-info-circle"></i>
+                        <div class="alert alert-soft-info">
+                            <span class="fas fa-info-circle me-1"></span>
                             <strong>Next Steps:</strong> Your medical request is now paid and will be processed by the
                             medical center.
                             Please wait for the doctor's evaluation.
@@ -93,10 +93,10 @@
 
                         <div class="d-flex justify-content-between mt-4">
                             <a href="{{ route('medical-requests.index') }}" class="btn btn-primary">
-                                <i class="bi bi-list"></i> View All Requests
+                                <span class="fas fa-list me-1"></span> View All Requests
                             </a>
-                            <a href="{{ route('dashboard') }}" class="btn btn-outline-primary">
-                                <i class="bi bi-house"></i> Go to Dashboard
+                            <a href="{{ route('dashboard') }}" class="btn btn-falcon-default">
+                                <span class="fas fa-home me-1"></span> Go to Dashboard
                             </a>
                         </div>
                     </div>

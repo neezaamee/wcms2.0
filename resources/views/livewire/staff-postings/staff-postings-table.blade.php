@@ -1,6 +1,9 @@
 <x-falcon.card title="Staff Postings & Transfers">
     <x-slot name="headerActions">
         <div class="d-flex align-items-center gap-2">
+            <span wire:loading.delay class="badge badge-soft-primary fs--2">
+                <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Loading...
+            </span>
             <div class="position-relative">
                 <input class="form-control form-control-sm shadow-none search" type="search" placeholder="Search Staff..." wire:model.live.debounce.500ms="search" />
                 <span class="fas fa-search position-absolute top-50 end-0 translate-middle-y me-2 text-400"></span>
@@ -19,7 +22,7 @@
     </x-slot>
 
     <x-falcon.table>
-        <thead>
+        <thead class="bg-200 text-900">
             <tr>
                 <th class="ps-3 sort cursor-pointer" wire:click="sortBy('id')">
                     S.No

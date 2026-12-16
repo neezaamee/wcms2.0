@@ -32,19 +32,17 @@
         </div>
     @endif
 
-  <div class="card border-0">
-        <div class="card-body p-0">
-            <div class="table-responsive">
-                <table class="table table-striped align-middle mb-0">
-                    <thead class="bg-light">
-                        <tr>
-                            <th class="ps-3 py-3 border-bottom-0">Filename</th>
-                            <th class="py-3 border-bottom-0">Size</th>
-                            <th class="py-3 border-bottom-0">Created At</th>
-                            <th class="text-end pe-3 py-3 border-bottom-0">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
+  <x-falcon.card title="Database Backups Archive" bodyClass="p-0">
+            <x-falcon.table>
+                <thead class="bg-200 text-900">
+                    <tr>
+                        <th class="ps-3">Filename</th>
+                        <th>Size</th>
+                        <th>Created At</th>
+                        <th class="text-end pe-3">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
                         @forelse ($backups as $backup)
                             <tr>
                                 <td class="ps-3 fw-bold text-dark">
@@ -91,11 +89,9 @@
                                 </td>
                             </tr>
                         @endforelse
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </div>
+                </tbody>
+            </x-falcon.table>
+  </x-falcon.card>
 
     <div class="mt-3 text-muted small">
         <i class="fas fa-info-circle me-1"></i>

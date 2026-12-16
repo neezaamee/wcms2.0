@@ -17,25 +17,23 @@
             </div>
         @endif
 
-        <div class="card">
-            <div class="card-body p-0">
-                <div class="table-responsive">
-                    <table class="table table-striped table-hover mb-0">
-                        <thead class="table-light">
-                            <tr>
-                                <th>Version</th>
-                                <th>Type</th>
-                                <th>Title</th>
-                                <th>Release Date</th>
-                                <th>Published</th>
-                                <th>Order</th>
-                                <th>Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
+        <x-falcon.card title="Changelog Entries" bodyClass="p-0">
+            <x-falcon.table>
+                <thead class="bg-200 text-900">
+                    <tr>
+                        <th class="ps-3">Version</th>
+                        <th>Type</th>
+                        <th>Title</th>
+                        <th>Release Date</th>
+                        <th>Published</th>
+                        <th>Order</th>
+                        <th class="text-end pe-3">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
                             @forelse($changelogs as $log)
                                 <tr>
-                                    <td><strong>{{ $log->version }}</strong></td>
+                                    <td class="ps-3"><strong>{{ $log->version }}</strong></td>
                                     <td><span class="badge bg-{{ $log->type_badge_color }}">{{ ucfirst($log->type) }}</span>
                                     </td>
                                     <td>{{ Str::limit($log->title, 50) }}</td>
@@ -46,7 +44,7 @@
                                         </span>
                                     </td>
                                     <td>{{ $log->order }}</td>
-                                    <td>
+                                    <td class="text-end pe-3">
                                         <a href="{{ route('changelog.edit', $log->id) }}"
                                             class="btn btn-sm btn-outline-primary">
                                             <span class="fas fa-edit"></span>
@@ -69,17 +67,15 @@
                                     </td>
                                 </tr>
                             @endforelse
-                        </tbody>
-                    </table>
-                </div>
-            </div>
+                </tbody>
+            </x-falcon.table>
             @if ($changelogs->hasPages())
-                <div class="card-footer bg-light py-2">
+                <x-slot name="footer">
                     <x-falcon.pagination>
                         {{ $changelogs->links() }}
                     </x-falcon.pagination>
-                </div>
+                </x-slot>
             @endif
-        </div>
+        </x-falcon.card>
     </div>
 @endsection

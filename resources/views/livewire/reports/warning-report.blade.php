@@ -67,8 +67,11 @@
                 <i class="fas fa-list me-1"></i> Detailed Log History
             </button>
         </div>
-        <div class="text-muted fs--2">
-            Date Range: <strong>{{ \Carbon\Carbon::parse($date_from)->format('d M, Y') }}</strong> to <strong>{{ \Carbon\Carbon::parse($date_to)->format('d M, Y') }}</strong>
+        <div class="text-muted fs--2 d-flex align-items-center gap-2">
+            <span wire:loading.delay class="badge badge-soft-primary fs--2">
+                <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Updating...
+            </span>
+            <span>Date Range: <strong>{{ \Carbon\Carbon::parse($date_from)->format('d M, Y') }}</strong> to <strong>{{ \Carbon\Carbon::parse($date_to)->format('d M, Y') }}</strong></span>
         </div>
     </div>
 

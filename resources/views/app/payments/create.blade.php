@@ -58,7 +58,7 @@
                                             <input class="form-check-input" type="radio" name="payment_method"
                                                 id="1link" value="1link" disabled>
                                             <label class="form-check-label text-muted" for="1link">
-                                                <i class="bi bi-bank"></i> 1Link Payment Method <small>(Auto payment method, not available in manual mode)</small>
+                                                <span class="fas fa-university me-1"></span> 1Link Payment Method <small>(Auto payment method, not available in manual mode)</small>
                                             </label>
                                         </div>
                                     </div>
@@ -68,7 +68,7 @@
                                             <input class="form-check-input" type="radio" name="payment_method"
                                                 id="cash" value="cash" checked>
                                             <label class="form-check-label" for="cash">
-                                                <i class="bi bi-cash-stack"></i> Cash Payment
+                                                <span class="fas fa-money-bill-wave me-1"></span> Cash Payment
                                             </label>
                                         </div>
                                     </div>
@@ -76,18 +76,18 @@
                                 </div>
                             </div>
 
-                            <div class="alert alert-info">
-                                <i class="bi bi-info-circle"></i>
+                            <div class="alert alert-soft-info">
+                                <span class="fas fa-info-circle me-1"></span>
                                 <strong>Note:</strong> This is a dummy payment gateway for testing purposes.
                                 The payment will be simulated and may succeed or fail randomly.
                             </div>
 
                             <div class="d-flex justify-content-between">
-                                <a href="{{ route('medical-requests.index') }}" class="btn btn-secondary">
-                                    <i class="bi bi-arrow-left"></i> Cancel
+                                <a href="{{ route('medical-requests.index') }}" class="btn btn-falcon-default">
+                                    <span class="fas fa-arrow-left me-1"></span> Cancel
                                 </a>
                                 <button type="submit" class="btn btn-primary btn-lg">
-                                    <i class="bi bi-credit-card"></i> Pay PKR
+                                    <span class="fas fa-credit-card me-1"></span> Pay PKR
                                     {{ number_format($medicalRequest->amount, 2) }}
                                 </button>
                             </div>

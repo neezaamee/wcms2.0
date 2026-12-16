@@ -7,8 +7,8 @@
             <div class="col-md-8">
                 <div class="card border-danger">
                     <div class="card-header bg-danger text-white text-center">
-                        <i class="bi bi-x-circle fs-1"></i>
-                        <h4 class="mb-0 mt-2">Payment Failed</h4>
+                        <span class="fas fa-times-circle fs-1"></span>
+                        <h4 class="mb-0 mt-2 text-white">Payment Failed</h4>
                     </div>
                     <div class="card-body">
                         <div class="alert alert-danger">
@@ -57,18 +57,18 @@
                             </div>
                         </div>
 
-                        <div class="alert alert-info">
-                            <i class="bi bi-info-circle"></i>
+                        <div class="alert alert-soft-info">
+                            <span class="fas fa-info-circle me-1"></span>
                             <strong>What to do next:</strong> Please check your payment details and try again.
                             If the problem persists, contact your bank or try a different payment method.
                         </div>
 
                         <div class="d-flex justify-content-between mt-4">
-                            <a href="{{ route('medical-requests.index') }}" class="btn btn-secondary">
-                                <i class="bi bi-arrow-left"></i> Back to Requests
+                            <a href="{{ route('medical-requests.index') }}" class="btn btn-falcon-default">
+                                <span class="fas fa-arrow-left me-1"></span> Back to Requests
                             </a>
                             <a href="{{ route('payments.create', $payment->psid) }}" class="btn btn-primary">
-                                <i class="bi bi-arrow-repeat"></i> Try Again
+                                <span class="fas fa-redo me-1"></span> Try Again
                             </a>
                         </div>
                     </div>

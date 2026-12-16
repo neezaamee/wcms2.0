@@ -8,7 +8,7 @@
     </x-slot>
 
     {{-- Filter Panel --}}
-    <x-falcon.filter-panel>
+    <x-falcon.filter-panel :livewire="true">
         <div class="col-sm-auto">
             <x-falcon.search-box placeholder="Search permissions..." wire:model.live.debounce.500ms="search" />
         </div>

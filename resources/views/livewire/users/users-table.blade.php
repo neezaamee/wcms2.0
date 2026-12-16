@@ -56,6 +56,11 @@
                     </button>
                 </div>
             @endif
+            <div class="col-auto ms-auto">
+                <span wire:loading.delay class="badge badge-soft-primary fs--2">
+                    <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Loading...
+                </span>
+            </div>
         </div>
     </div>
 

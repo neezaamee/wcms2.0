@@ -6,7 +6,7 @@
     </x-slot>
 
     {{-- Filter Panel --}}
-    <x-falcon.filter-panel>
+    <x-falcon.filter-panel :livewire="true">
         <div class="col-sm-auto">
             <x-falcon.search-box placeholder="Search CNIC, Name, Vehicle..." wire:model.live.debounce.300ms="search" />
         </div>

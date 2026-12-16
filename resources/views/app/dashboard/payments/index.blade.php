@@ -11,115 +11,90 @@
         </div>
 
         <!-- Key Metrics Cards -->
-        <div class="row mb-4">
+        <div class="row g-3 mb-3">
             <div class="col-md-3">
-                <div class="card text-white bg-success h-100">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <div>
-                                <h6 class="card-title mb-0">Today's Revenue</h6>
-                                <h2 class="mt-2 mb-0">PKR {{ number_format($todayRevenue) }}</h2>
-                            </div>
-                            <i class="bi bi-currency-dollar fs-1 opacity-50"></i>
-                        </div>
-                    </div>
-                </div>
+                <x-falcon.statistic-card
+                    value="PKR {{ number_format($todayRevenue) }}"
+                    label="Today's Revenue"
+                    icon="fas fa-dollar-sign"
+                    color="success"
+                />
             </div>
             <div class="col-md-3">
-                <div class="card text-white bg-primary h-100">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <div>
-                                <h6 class="card-title mb-0">Monthly Revenue</h6>
-                                <h2 class="mt-2 mb-0">PKR {{ number_format($monthlyRevenue) }}</h2>
-                            </div>
-                            <i class="bi bi-graph-up fs-1 opacity-50"></i>
-                        </div>
-                    </div>
-                </div>
+                <x-falcon.statistic-card
+                    value="PKR {{ number_format($monthlyRevenue) }}"
+                    label="Monthly Revenue"
+                    icon="fas fa-chart-line"
+                    color="primary"
+                />
             </div>
             <div class="col-md-3">
-                <div class="card text-white bg-info h-100">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <div>
-                                <h6 class="card-title mb-0">Today's Transactions</h6>
-                                <h2 class="mt-2 mb-0">{{ number_format($todayTransactions) }}</h2>
-                            </div>
-                            <i class="bi bi-receipt fs-1 opacity-50"></i>
-                        </div>
-                    </div>
-                </div>
+                <x-falcon.statistic-card
+                    value="{{ number_format($todayTransactions) }}"
+                    label="Today's Transactions"
+                    icon="fas fa-receipt"
+                    color="info"
+                />
             </div>
             <div class="col-md-3">
-                <div
-                    class="card text-white {{ $successRate >= 80 ? 'bg-success' : ($successRate >= 50 ? 'bg-warning' : 'bg-danger') }} h-100">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <div>
-                                <h6 class="card-title mb-0">Success Rate</h6>
-                                <h2 class="mt-2 mb-0">{{ $successRate }}%</h2>
-                            </div>
-                            <i class="bi bi-activity fs-1 opacity-50"></i>
-                        </div>
-                    </div>
-                </div>
+                <x-falcon.statistic-card
+                    value="{{ $successRate }}%"
+                    label="Success Rate"
+                    icon="fas fa-heartbeat"
+                    color="{{ $successRate >= 80 ? 'success' : ($successRate >= 50 ? 'warning' : 'danger') }}"
+                />
             </div>
         </div>
 
-        <div class="row">
+        <div class="row g-3">
             <!-- Recent Transactions -->
             <div class="col-md-8">
-                <div class="card h-100">
-                    <div class="card-header d-flex justify-content-between align-items-center">
-                        <h5 class="mb-0">Recent Transactions</h5>
-                        <a href="{{ route('payments.index') }}" class="btn btn-sm btn-outline-primary">View All</a>
-                    </div>
-                    <div class="card-body p-0">
-                        <div class="table-responsive">
-                            <table class="table table-hover mb-0">
-                                <thead class="table-light">
-                                    <tr>
-                                        <th>Time</th>
-                                        <th>Transaction ID</th>
-                                        <th>Citizen</th>
-                                        <th>Amount</th>
-                                        <th>Status</th>
-                                        <th>Action</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @forelse($recentPayments as $payment)
-                                        <tr>
-                                            <td>{{ $payment->created_at->format('h:i A') }}</td>
-                                            <td>
-                                                <span class="font-monospace small">{{ $payment->transaction_id }}</span>
-                                            </td>
-                                            <td>{{ $payment->medicalRequest->citizen->full_name ?? 'N/A' }}</td>
-                                            <td>PKR {{ number_format($payment->amount) }}</td>
-                                            <td>
-                                                <span
-                                                    class="badge bg-{{ $payment->status === 'success' ? 'success' : ($payment->status === 'pending' ? 'warning' : 'danger') }}">
-                                                    {{ ucfirst($payment->status) }}
-                                                </span>
-                                            </td>
-                                            <td>
-                                                <a href="{{ route('payments.show', $payment->id) }}"
-                                                    class="btn btn-sm btn-light">
-                                                    <i class="bi bi-eye"></i>
-                                                </a>
-                                            </td>
-                                        </tr>
-                                    @empty
-                                        <tr>
-                                            <td colspan="6" class="text-center py-4">No transactions found today.</td>
-                                        </tr>
-                                    @endforelse
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
+                <x-falcon.card title="Recent Transactions" bodyClass="p-0" class="h-100">
+                    <x-slot name="headerActions">
+                        <x-falcon.button href="{{ route('payments.index') }}" variant="falcon-default" size="sm">
+                            View All
+                        </x-falcon.button>
+                    </x-slot>
+                    <x-falcon.table>
+                        <thead class="bg-200 text-900">
+                            <tr>
+                                <th class="ps-3">Time</th>
+                                <th>Transaction ID</th>
+                                <th>Citizen</th>
+                                <th>Amount</th>
+                                <th>Status</th>
+                                <th class="text-end pe-3">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse($recentPayments as $payment)
+                                <tr>
+                                    <td class="ps-3 text-600 fs--2">{{ $payment->created_at->format('h:i A') }}</td>
+                                    <td>
+                                        <span class="font-monospace fs--2">{{ $payment->transaction_id }}</span>
+                                    </td>
+                                    <td class="fw-semi-bold text-900">{{ $payment->medicalRequest->citizen->full_name ?? 'N/A' }}</td>
+                                    <td>PKR {{ number_format($payment->amount) }}</td>
+                                    <td>
+                                        <x-falcon.badge :variant="$payment->status === 'success' ? 'success' : ($payment->status === 'pending' ? 'warning' : 'danger')">
+                                            {{ ucfirst($payment->status) }}
+                                        </x-falcon.badge>
+                                    </td>
+                                    <td class="text-end pe-3">
+                                        <a href="{{ route('payments.show', $payment->id) }}"
+                                            class="btn btn-sm btn-falcon-default" aria-label="View payment">
+                                            <span class="fas fa-eye"></span>
+                                        </a>
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="6" class="text-center py-4 text-600">No transactions found today.</td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </x-falcon.table>
+                </x-falcon.card>
             </div>
 
             <!-- Payment Methods Chart -->
